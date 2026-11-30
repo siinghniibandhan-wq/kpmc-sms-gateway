@@ -1,0 +1,65 @@
+# KPMC SMS Gateway - runs on the kpmc-apps server in /opt/kpmc-sms
+# Only Caddy (the front door) is open to the internet. Everything else is internal.
+name: kpmc-sms
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: kpmcsms
+      POSTGRES_USER: kpmcsms
+      POSTGRES_PASSWORD: ${KPMC_DB_PASSWORD}
+    volumes:
+      - kpmc_sms_postgres:/var/lib/postgresql/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U kpmcsms -d kpmcsms"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 10s
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--requirepass", "${KPMC_REDIS_PASSWORD}", "--maxmemory", "100mb", "--maxmemory-policy", "allkeys-lru"]
+    volumes:
+      - kpmc_sms_redis:/data
+    restart: unless-stopped
+
+  api:
+    image: ghcr.io/siinghniibandhan-wq/kpmc-sms-api:latest
+    env_file:
+      - ./api.env
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    restart: unless-stopped
+
+  web:
+    image: ghcr.io/siinghniibandhan-wq/kpmc-sms-web:latest
+    depends_on:
+      - api
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2-alpine
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - kpmc_sms_caddy_data:/data
+      - kpmc_sms_caddy_config:/config
+    depends_on:
+      - api
+      - web
+    restart: unless-stopped
+
+volumes:
+  kpmc_sms_postgres:
+  kpmc_sms_redis:
+  kpmc_sms_caddy_data:
+  kpmc_sms_caddy_config:
+  
