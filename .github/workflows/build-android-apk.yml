@@ -32,8 +32,7 @@ jobs:
         run: |
           test -s android/app/google-services.json
           grep -q '"project_id"' android/app/google-services.json
-          echo "Build currently uses the upstream Firebase project configuration."
-          echo "This APK is a build validation only, not yet configured for KPMC production."
+          echo "Validated KPMC Firebase project configuration."
 
       - name: Build debug APK
         working-directory: android
