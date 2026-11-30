@@ -1,1 +1,13 @@
-h
+kpmcsmsgateway.duckdns.org {
+	encode gzip
+
+	# Gateway API: https://kpmcsmsgateway.duckdns.org/api/...
+	handle_path /api/* {
+		reverse_proxy api:8000
+	}
+
+	# Dashboard
+	handle {
+		reverse_proxy web:3000
+	}
+}
