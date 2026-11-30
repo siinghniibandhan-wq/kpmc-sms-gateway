@@ -1,0 +1,48 @@
+name: Build KPMC Android APK
+
+on:
+  push:
+    branches:
+      - build/kpmc-android-apk
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-android:
+    name: Build Android APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Validate Firebase configuration
+        run: |
+          test -s android/app/google-services.json
+          grep -q '"project_id"' android/app/google-services.json
+          echo "Build currently uses the upstream Firebase project configuration."
+          echo "This APK is a build validation only, not yet configured for KPMC production."
+
+      - name: Build debug APK
+        working-directory: android
+        run: |
+          chmod +x ./gradlew
+          ./gradlew --no-daemon assembleDebug
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: kpmc-sms-gateway-debug-apk
+          path: android/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
