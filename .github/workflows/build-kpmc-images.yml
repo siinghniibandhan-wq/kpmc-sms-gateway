@@ -1,4 +1,3 @@
-
 name: Build KPMC gateway images
 
 on:
@@ -32,7 +31,9 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Prepare dashboard settings (public values only)
-        run: cp deploy/web.env web/.env.production
+        run: |
+          cp deploy/web.env web/.env
+          cp deploy/web.env web/.env.production
 
       - name: Build and push API image
         uses: docker/build-push-action@v6
